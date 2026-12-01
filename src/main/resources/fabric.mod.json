@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "farmatlas",
+  "version": "${version}",
+  "name": "Farm-Atlas",
+  "description": "Über 50 Farmen mit bunter Winter-GUI, 3D-Vorschau, Materialliste, Auto-Bau im Kreativmodus und Bau-Guide im Überleben.",
+  "authors": ["Stephan"],
+  "license": "MIT",
+  "icon": "assets/farmatlas/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["de.farmatlas.client.FarmAtlasClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
