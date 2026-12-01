@@ -65,7 +65,7 @@ public final class AtlasScreen extends Screen {
     @Override
     protected void init() {
         super.init();
-        addWidget(Button.builder(Component.empty(), b -> click(curMx, curMy, 0)).bounds(0, 0, width, height).build());
+        addWidget(Button.builder(Component.empty(), b -> pendingLeft = true).bounds(0, 0, width, height).build());
     }
 
     private List<FarmInfo> farms() {
@@ -288,9 +288,9 @@ public final class AtlasScreen extends Screen {
             int c = on ? Gfx.palette(Theme.RAINBOW, t * 0.01f) : 0x60FFFFFF;
             Gfx.round(g, dx + i * 8 - (on ? 1 : 0), fy + 6 - (on ? 1 : 0), dx + i * 8 + 4 + (on ? 1 : 0), fy + 10 + (on ? 1 : 0), 2, c, c);
         }
-        String sortLabel = sortMode == 0 ? "⇅ Atlas" : sortMode == 1 ? "⇅ Leicht zuerst" : "⇅ Baubar zuerst";
+        String sortLabel = sortMode == 0 ? "⇅ Sortieren: Standard" : sortMode == 1 ? "⇅ Sortieren: Leicht zuerst" : "⇅ Sortieren: Baubar zuerst";
         btn(g, "sort", 10, fy, Gfx.width(sortLabel) + 16, 17, sortLabel, Theme.BTN_PURPLE, true, mx, my, t, () -> { sortMode = (sortMode + 1) % 3; page = 0; pageMs = now(); });
-        String rl = "⟳ Schematics laden";
+        String rl = "⟳ Eigene Baupläne laden";
         int rw = Gfx.width(rl) + 16;
         btn(g, "reload", W - 10 - rw, fy, rw, 17, rl, Theme.BTN_GREEN, true, mx, my, t, () -> {
             FarmRegistry.reload(FarmAtlasClient.SCHEMATIC_DIR); THUMBS.clear(); pageMs = now();
@@ -621,10 +621,14 @@ public final class AtlasScreen extends Screen {
     private int dragLastX, dragLastY;
 
     /** Wird am Ende jedes Bildes aufgerufen, nachdem alle Klickflächen eingetragen sind. */
+    private volatile boolean pendingLeft, pendingRight;
+
     private void pollMouse(int mx, int my) {
         boolean left = Mc.leftDown(), right = Mc.rightDown();
-        if (left && !wasLeft) click(mx, my, 0);
-        if (right && !wasRight) click(mx, my, 1);
+        if (left && !wasLeft) pendingLeft = true;
+        if (right && !wasRight) pendingRight = true;
+        if (pendingLeft) { pendingLeft = false; click(mx, my, 0); }
+        if (pendingRight) { pendingRight = false; click(mx, my, 1); }
         if (Mc.pollWorks && !left && dragging) dragging = false;
         if (dragging && Mc.pollWorks) {
             yaw += (mx - dragLastX) * 1.6f;
@@ -634,20 +638,17 @@ public final class AtlasScreen extends Screen {
         wasLeft = left; wasRight = right;
     }
 
-    private String dbg = "noch kein Klick";
-
     private boolean click(double mx, double my, int button) {
-        dbg = "Klick bei " + (int) mx + "," + (int) my + " · Flächen " + hots.size() + " · Treffer ✗";
         long t = now();
-        if (t - lastClickMs < 150) return true;   // gleicher Klick kam schon über den anderen Weg
+        if (t - lastClickMs < 120) return true;   // gleicher Klick kam schon über den anderen Weg
         lastClickMs = t;
+        ripples.add(new float[]{(float) mx, (float) my, now(), 0xFFFFFFFF});
         if (button == 0) {
             for (int i = hots.size() - 1; i >= 0; i--) {
                 Hot h = hots.get(i);
                 if (h.in(mx, my)) {
                     ripples.add(new float[]{(float) mx, (float) my, now(), Gfx.palette(Theme.RAINBOW, (now() % 3000) / 3000f)});
-                    dbg = "Klick bei " + (int) mx + "," + (int) my + " · Treffer ✔";
-                    try { h.action().run(); } catch (Throwable ex) { dbg = "Fehler: " + ex; ex.printStackTrace(); }
+                    try { h.action().run(); } catch (Throwable ex) { ex.printStackTrace(); toast("Fehler: " + ex.getClass().getSimpleName()); }
                     return true;
                 }
             }
@@ -674,7 +675,7 @@ public final class AtlasScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
         // Die Koordinaten im Ereignis sind in 26.3 nicht in GUI-Einheiten -> wir nehmen die Mausposition aus dem Zeichnen
         if (curMx > 0) dragScale = (float) Math.max(0.25, Math.min(8.0, e.x() / curMx));
-        click(curMx, curMy, e.button());
+        if (e.button() == 1) pendingRight = true; else pendingLeft = true;
         return true;
     }
 
