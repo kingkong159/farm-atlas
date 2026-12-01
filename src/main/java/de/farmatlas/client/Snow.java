@@ -24,7 +24,7 @@ public final class Snow {
         y[i] = anywhere ? rnd.nextFloat() * 1200f : -8f;
         float l = rnd.nextFloat();
         layer[i] = l < 0.6f ? 0 : l < 0.9f ? 1 : 2;
-        speed[i] = (6f + rnd.nextFloat() * 8f) * (1 + layer[i] * 1.2f);
+        speed[i] = (5f + rnd.nextFloat() * 6f) * (1 + layer[i] * 0.9f);
         drift[i] = 2f + rnd.nextFloat() * 5f * (1 + layer[i]);
         phase[i] = rnd.nextFloat() * 6.28f;
     }
@@ -44,21 +44,26 @@ public final class Snow {
                 Gfx.rect(g, px, py - 1, px + 1, py + 2, Gfx.withAlpha(0xCFEFFF, a / 3));
             }
         }
+        // Flocken: Position mit Nachkommastellen über die Matrix -> butterweiche Bewegung statt Pixel-Springen
         for (int i = 0; i < x.length; i++) {
             y[i] += speed[i] * dt;
             if (y[i] > h + 8) reset(i, false);
             float px = (x[i] % (w + 16)) - 8 + (float) Math.sin(time * 0.04f + phase[i]) * drift[i];
-            int ix = (int) px, iy = (int) y[i];
-            if (layer[i] == 0) {
-                Gfx.rect(g, ix, iy, ix + 1, iy + 1, 0x70E8F6FF);
-            } else if (layer[i] == 1) {
-                Gfx.rect(g, ix, iy, ix + 2, iy + 2, 0xB0F4FAFF);
+            float sz = layer[i] == 0 ? 0.6f : layer[i] == 1 ? 1.0f : 1.6f;
+            int a = layer[i] == 0 ? 0x80 : layer[i] == 1 ? 0xC0 : 0xE8;
+            g.pose().pushMatrix();
+            g.pose().translate(px, y[i]);
+            g.pose().scale(sz, sz);
+            if (layer[i] == 2) {
+                g.pose().rotate(time * 0.02f + phase[i]);
+                Gfx.rect(g, -3, 0, 3, 1, Gfx.withAlpha(0xFFFFFF, a));
+                Gfx.rect(g, 0, -3, 1, 3, Gfx.withAlpha(0xFFFFFF, a));
+                Gfx.rect(g, -2, -2, 3, 3, Gfx.withAlpha(0xDDF4FF, 0x28));
             } else {
-                // große Flocke als kleines Kreuz mit Schein
-                Gfx.rect(g, ix - 2, iy, ix + 3, iy + 1, 0xC0FFFFFF);
-                Gfx.rect(g, ix, iy - 2, ix + 1, iy + 3, 0xC0FFFFFF);
-                Gfx.rect(g, ix - 1, iy - 1, ix + 2, iy + 2, 0x60DDF4FF);
+                Gfx.rect(g, -1, -1, 2, 2, Gfx.withAlpha(0xE8F6FF, a / 4));
+                Gfx.rect(g, 0, 0, 1, 1, Gfx.withAlpha(0xFFFFFF, a));
             }
+            g.pose().popMatrix();
         }
     }
 

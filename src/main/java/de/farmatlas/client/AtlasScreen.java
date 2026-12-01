@@ -141,6 +141,7 @@ public final class AtlasScreen extends Screen {
                 Gfx.fade = 1f;
             }
         }
+        pollMouse(mx, my);
     }
 
     // ---------------------------------------------------------------- Kopf
@@ -600,10 +601,30 @@ public final class AtlasScreen extends Screen {
     }
 
     // =====================================================================
-    @Override
-    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        double mx = e.x(), my = e.y();
-        if (e.button() == 0) {
+    // ---- Maus: funktioniert doppelt abgesichert (Minecraft-Ereignis UND direkte Abfrage der Maustasten)
+    private boolean wasLeft, wasRight;
+    private long lastClickMs;
+    private int dragLastX, dragLastY;
+
+    /** Wird am Ende jedes Bildes aufgerufen, nachdem alle Klickflächen eingetragen sind. */
+    private void pollMouse(int mx, int my) {
+        boolean left = Mc.leftDown(), right = Mc.rightDown();
+        if (left && !wasLeft) click(mx, my, 0);
+        if (right && !wasRight) click(mx, my, 1);
+        if (!left && dragging) dragging = false;
+        if (dragging) {
+            yaw += (mx - dragLastX) * 1.6f;
+            pitch = Math.max(5f, Math.min(88f, pitch + (my - dragLastY) * 1.0f));
+        }
+        dragLastX = mx; dragLastY = my;
+        wasLeft = left; wasRight = right;
+    }
+
+    private boolean click(double mx, double my, int button) {
+        long t = now();
+        if (t - lastClickMs < 150) return true;   // gleicher Klick kam schon über den anderen Weg
+        lastClickMs = t;
+        if (button == 0) {
             for (int i = hots.size() - 1; i >= 0; i--) {
                 Hot h = hots.get(i);
                 if (h.in(mx, my)) {
@@ -613,10 +634,21 @@ public final class AtlasScreen extends Screen {
                 }
             }
             if (sel != null && sel.schematic != null && mx >= pvX && my >= pvY && mx < pvX + pvW && my < pvY + pvH) {
-                dragging = true; autoSpin = false; return true;
+                dragging = true; autoSpin = false; dragLastX = (int) mx; dragLastY = (int) my;
+                return true;
             }
+            return false;
         }
-        if (e.button() == 1 && sel != null) { switchView(null); return true; }
+        if (button == 1 && sel != null) { switchView(null); return true; }
+        return false;
+    }
+
+    @Override
+    public boolean isMouseOver(double mx, double my) { return true; }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
+        if (click(e.x(), e.y(), e.button())) return true;
         return super.mouseClicked(e, doubleClick);
     }
 
@@ -628,11 +660,7 @@ public final class AtlasScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-        if (dragging) {
-            yaw += (float) dx * 1.2f;
-            pitch = Math.max(5f, Math.min(88f, pitch + (float) dy * 0.8f));
-            return true;
-        }
+        if (dragging) return true;
         return super.mouseDragged(e, dx, dy);
     }
 

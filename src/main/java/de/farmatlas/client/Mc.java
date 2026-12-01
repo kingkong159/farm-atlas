@@ -124,5 +124,21 @@ public final class Mc {
         copy(url);
     }
 
+    /** Linke/rechte Maustaste gedrückt? (über Reflexion, damit es in jeder Version kompiliert) */
+    public static boolean leftDown() { return mouseFlag("isLeftPressed"); }
+    public static boolean rightDown() { return mouseFlag("isRightPressed"); }
+    private static final Map<String, java.lang.reflect.Method> MOUSE_M = new HashMap<>();
+    private static boolean mouseFlag(String name) {
+        try {
+            Object mh = mc().mouseHandler;
+            java.lang.reflect.Method m = MOUSE_M.get(name);
+            if (m == null && !MOUSE_M.containsKey(name)) {
+                try { m = mh.getClass().getMethod(name); } catch (NoSuchMethodException e) { m = null; }
+                MOUSE_M.put(name, m);
+            }
+            return m != null && (Boolean) m.invoke(mh);
+        } catch (Throwable t) { return false; }
+    }
+
     public static Identifier id(String path) { return Identifier.fromNamespaceAndPath("farmatlas", path); }
 }
