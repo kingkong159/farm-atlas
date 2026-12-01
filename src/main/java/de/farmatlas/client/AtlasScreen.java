@@ -5,6 +5,7 @@ import de.farmatlas.core.FarmInfo;
 import de.farmatlas.core.FarmRegistry;
 import de.farmatlas.core.Preview3D;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -54,6 +55,18 @@ public final class AtlasScreen extends Screen {
     }
 
     @Override public boolean isPauseScreen() { return false; }
+
+    private int curMx, curMy;
+
+    /**
+     * Ein unsichtbarer Knopf über dem ganzen Bildschirm. Normale Minecraft-Knöpfe bekommen ihre Klicks
+     * zuverlässig (wie der „❄ Farms“-Knopf im Inventar) – dieser Knopf leitet jeden Klick an unser Menü weiter.
+     */
+    @Override
+    protected void init() {
+        super.init();
+        addWidget(Button.builder(Component.empty(), b -> click(curMx, curMy, 0)).bounds(0, 0, width, height).build());
+    }
 
     private List<FarmInfo> farms() {
         List<FarmInfo> l = FarmRegistry.filter(category, null);
@@ -141,8 +154,9 @@ public final class AtlasScreen extends Screen {
                 Gfx.fade = 1f;
             }
         }
+        curMx = mx; curMy = my;
         pollMouse(mx, my);
-        Gfx.text(g, "§8v1.0.2 · Maus " + Mc.mouseInfo + (lastClickMs > 0 ? " · Klick ✔" : ""), 4, H - 9, 0xFFFFFFFF);
+        Gfx.text(g, "§8v1.0.3 · Maus " + Mc.mouseInfo + (lastClickMs > 0 ? " · Klick ✔" : ""), 4, H - 9, 0xFFFFFFFF);
     }
 
     // ---------------------------------------------------------------- Kopf
