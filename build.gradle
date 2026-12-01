@@ -1,0 +1,57 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+repositories { }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar { from("LICENSE") { rename { "${it}_${project.base.archivesName.get()}" } } }
+
+// Hilfs-Task: schreibt die Methoden wichtiger Minecraft-Klassen in build/api-info.txt
+// (damit man sieht, wie die Namen in dieser Minecraft-Version heißen, falls etwas nicht kompiliert)
+tasks.register('apiInfo') {
+    doLast {
+        def out = file("$buildDir/api-info.txt")
+        out.parentFile.mkdirs()
+        def jars = configurations.compileClasspath.files.findAll { it.name.contains('minecraft') || it.name.contains('fabric-api') || it.name.contains('fabric-key') || it.name.contains('fabric-screen') || it.name.contains('fabric-rendering') }
+        def classes = ['net.minecraft.client.gui.GuiGraphicsExtractor', 'net.minecraft.client.gui.screens.Screen', 'net.minecraft.client.Minecraft',
+                       'net.minecraft.client.gui.Gui', 'net.minecraft.client.KeyMapping', 'net.minecraft.client.input.MouseButtonEvent',
+                       'net.minecraft.client.input.KeyEvent', 'net.minecraft.world.entity.player.Player', 'net.minecraft.client.player.LocalPlayer',
+                       'net.minecraft.util.Util', 'net.minecraft.Util', 'net.minecraft.resources.Identifier',
+                       'net.fabricmc.fabric.api.client.screen.v1.ScreenEvents', 'net.fabricmc.fabric.api.client.screen.v1.Screens',
+                       'net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper',
+                       'net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry', 'com.mojang.blaze3d.platform.InputConstants$Type']
+        def cp = jars.collect { it.absolutePath }.join(File.pathSeparator)
+        def sb = new StringBuilder("Classpath jars:\n" + jars.collect { it.name }.join("\n") + "\n\n")
+        classes.each { c ->
+            def p = new ProcessBuilder('javap', '-cp', cp, c).redirectErrorStream(true).start()
+            sb.append("===== $c =====\n").append(p.inputStream.text).append("\n")
+        }
+        out.text = sb.toString()
+        println "api-info geschrieben: $out"
+    }
+}
