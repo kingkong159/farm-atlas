@@ -124,20 +124,72 @@ public final class Mc {
         copy(url);
     }
 
-    /** Linke/rechte Maustaste gedrückt? (über Reflexion, damit es in jeder Version kompiliert) */
-    public static boolean leftDown() { return mouseFlag("isLeftPressed"); }
-    public static boolean rightDown() { return mouseFlag("isRightPressed"); }
+    // ---------- Maustasten direkt abfragen (unabhängig von Minecraft-Ereignissen) ----------
+    public static String mouseInfo = "";
+    public static boolean leftDown() { return button(0, "isLeftPressed"); }
+    public static boolean rightDown() { return button(1, "isRightPressed"); }
+
+    private static java.lang.reflect.Method glfwGet;
+    private static long windowHandle;
+    private static boolean glfwTried;
     private static final Map<String, java.lang.reflect.Method> MOUSE_M = new HashMap<>();
-    private static boolean mouseFlag(String name) {
+
+    private static boolean button(int glfwButton, String mhName) {
+        boolean viaGlfw = glfw(glfwButton);
+        boolean viaMh = false;
         try {
             Object mh = mc().mouseHandler;
-            java.lang.reflect.Method m = MOUSE_M.get(name);
-            if (m == null && !MOUSE_M.containsKey(name)) {
-                try { m = mh.getClass().getMethod(name); } catch (NoSuchMethodException e) { m = null; }
-                MOUSE_M.put(name, m);
+            java.lang.reflect.Method m = MOUSE_M.get(mhName);
+            if (m == null && !MOUSE_M.containsKey(mhName)) {
+                try { m = mh.getClass().getMethod(mhName); } catch (NoSuchMethodException e) { m = null; }
+                MOUSE_M.put(mhName, m);
             }
-            return m != null && (Boolean) m.invoke(mh);
-        } catch (Throwable t) { return false; }
+            viaMh = m != null && (Boolean) m.invoke(mh);
+        } catch (Throwable ignored) { }
+        if (glfwButton == 0) mouseInfo = "GLFW:" + (glfwGet != null ? (viaGlfw ? "AN" : "aus") : "fehlt")
+                + "  MH:" + (MOUSE_M.get(mhName) != null ? (viaMh ? "AN" : "aus") : "fehlt");
+        return viaGlfw || viaMh;
+    }
+
+    /** GLFW über Reflexion: glfwGetMouseButton(fenster, taste) == 1 */
+    private static boolean glfw(int btn) {
+        try {
+            if (!glfwTried) {
+                glfwTried = true;
+                Class<?> c = Class.forName("org.lwjgl.glfw.GLFW");
+                glfwGet = c.getMethod("glfwGetMouseButton", long.class, int.class);
+                windowHandle = findWindowHandle();
+                if (windowHandle == 0) glfwGet = null;
+            }
+            if (glfwGet == null) return false;
+            return ((Integer) glfwGet.invoke(null, windowHandle, btn)) == 1;
+        } catch (Throwable t) { glfwGet = null; return false; }
+    }
+
+    private static long findWindowHandle() {
+        try {
+            Object win = null;
+            for (String n : new String[]{"getWindow", "window"}) {
+                try { win = mc().getClass().getMethod(n).invoke(mc()); if (win != null) break; } catch (Throwable ignored) { }
+            }
+            if (win == null) return 0;
+            for (String n : new String[]{"handle", "getWindow", "getHandle", "window"}) {
+                try {
+                    java.lang.reflect.Method m = win.getClass().getMethod(n);
+                    if (m.getReturnType() == long.class) return (Long) m.invoke(win);
+                } catch (Throwable ignored) { }
+            }
+            for (java.lang.reflect.Method m : win.getClass().getMethods()) {
+                if (m.getParameterCount() == 0 && m.getReturnType() == long.class) {
+                    String n = m.getName().toLowerCase();
+                    if (n.contains("handle") || n.equals("window")) return (Long) m.invoke(win);
+                }
+            }
+            for (java.lang.reflect.Field f : win.getClass().getDeclaredFields()) {
+                if (f.getType() == long.class && f.getName().toLowerCase().contains("handle")) { f.setAccessible(true); return f.getLong(win); }
+            }
+        } catch (Throwable ignored) { }
+        return 0;
     }
 
     public static Identifier id(String path) { return Identifier.fromNamespaceAndPath("farmatlas", path); }

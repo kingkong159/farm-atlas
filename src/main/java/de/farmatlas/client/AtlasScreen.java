@@ -142,6 +142,7 @@ public final class AtlasScreen extends Screen {
             }
         }
         pollMouse(mx, my);
+        Gfx.text(g, "§8v1.0.2 · Maus " + Mc.mouseInfo + (lastClickMs > 0 ? " · Klick ✔" : ""), 4, H - 9, 0xFFFFFFFF);
     }
 
     // ---------------------------------------------------------------- Kopf
