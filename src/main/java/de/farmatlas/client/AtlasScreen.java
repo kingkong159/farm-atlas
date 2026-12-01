@@ -154,9 +154,9 @@ public final class AtlasScreen extends Screen {
                 Gfx.fade = 1f;
             }
         }
-        curMx = mx; curMy = my;
+        if (mx >= 0 && my >= 0 && mx < W && my < H) { curMx = mx; curMy = my; }
         pollMouse(mx, my);
-        Gfx.text(g, "§8v1.0.3 · Maus " + Mc.mouseInfo + (lastClickMs > 0 ? " · Klick ✔" : ""), 4, H - 9, 0xFFFFFFFF);
+        Gfx.text(g, "§8v1.0.4 · Maus " + curMx + "," + curMy + " · " + dbg, 4, H - 9, 0xFFFFFFFF);
     }
 
     // ---------------------------------------------------------------- Kopf
@@ -635,7 +635,10 @@ public final class AtlasScreen extends Screen {
         wasLeft = left; wasRight = right;
     }
 
+    private String dbg = "noch kein Klick";
+
     private boolean click(double mx, double my, int button) {
+        dbg = "Klick bei " + (int) mx + "," + (int) my + " · Flächen " + hots.size() + " · Treffer ✗";
         long t = now();
         if (t - lastClickMs < 150) return true;   // gleicher Klick kam schon über den anderen Weg
         lastClickMs = t;
@@ -644,7 +647,8 @@ public final class AtlasScreen extends Screen {
                 Hot h = hots.get(i);
                 if (h.in(mx, my)) {
                     ripples.add(new float[]{(float) mx, (float) my, now(), Gfx.palette(Theme.RAINBOW, (now() % 3000) / 3000f)});
-                    h.action().run();
+                    dbg = "Klick bei " + (int) mx + "," + (int) my + " · Treffer ✔";
+                    try { h.action().run(); } catch (Throwable ex) { dbg = "Fehler: " + ex; ex.printStackTrace(); }
                     return true;
                 }
             }
@@ -660,6 +664,12 @@ public final class AtlasScreen extends Screen {
 
     @Override
     public boolean isMouseOver(double mx, double my) { return true; }
+
+    @Override
+    public void mouseMoved(double mx, double my) {
+        if (mx >= 0 && my >= 0) { curMx = (int) mx; curMy = (int) my; }
+        super.mouseMoved(mx, my);
+    }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
