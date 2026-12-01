@@ -126,6 +126,8 @@ public final class Mc {
 
     // ---------- Maustasten direkt abfragen (unabhängig von Minecraft-Ereignissen) ----------
     public static String mouseInfo = "";
+    /** true, sobald die direkte Abfrage einmal „gedrückt“ gemeldet hat (dann ist sie verlässlich) */
+    public static boolean pollWorks;
     public static boolean leftDown() { return button(0, "isLeftPressed"); }
     public static boolean rightDown() { return button(1, "isRightPressed"); }
 
@@ -148,6 +150,7 @@ public final class Mc {
         } catch (Throwable ignored) { }
         if (glfwButton == 0) mouseInfo = "GLFW:" + (glfwGet != null ? (viaGlfw ? "AN" : "aus") : "fehlt")
                 + "  MH:" + (MOUSE_M.get(mhName) != null ? (viaMh ? "AN" : "aus") : "fehlt");
+        if (viaGlfw || viaMh) pollWorks = true;
         return viaGlfw || viaMh;
     }
 

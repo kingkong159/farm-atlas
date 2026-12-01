@@ -156,7 +156,6 @@ public final class AtlasScreen extends Screen {
         }
         if (mx >= 0 && my >= 0 && mx < W && my < H) { curMx = mx; curMy = my; }
         pollMouse(mx, my);
-        Gfx.text(g, "§8v1.0.4 · Maus " + curMx + "," + curMy + " · " + dbg, 4, H - 9, 0xFFFFFFFF);
     }
 
     // ---------------------------------------------------------------- Kopf
@@ -626,8 +625,8 @@ public final class AtlasScreen extends Screen {
         boolean left = Mc.leftDown(), right = Mc.rightDown();
         if (left && !wasLeft) click(mx, my, 0);
         if (right && !wasRight) click(mx, my, 1);
-        if (!left && dragging) dragging = false;
-        if (dragging) {
+        if (Mc.pollWorks && !left && dragging) dragging = false;
+        if (dragging && Mc.pollWorks) {
             yaw += (mx - dragLastX) * 1.6f;
             pitch = Math.max(5f, Math.min(88f, pitch + (my - dragLastY) * 1.0f));
         }
@@ -673,8 +672,10 @@ public final class AtlasScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent e, boolean doubleClick) {
-        if (click(e.x(), e.y(), e.button())) return true;
-        return super.mouseClicked(e, doubleClick);
+        // Die Koordinaten im Ereignis sind in 26.3 nicht in GUI-Einheiten -> wir nehmen die Mausposition aus dem Zeichnen
+        if (curMx > 0) dragScale = (float) Math.max(0.25, Math.min(8.0, e.x() / curMx));
+        click(curMx, curMy, e.button());
+        return true;
     }
 
     @Override
@@ -683,14 +684,21 @@ public final class AtlasScreen extends Screen {
         return super.mouseReleased(e);
     }
 
+    private float dragScale = 1f;
+
     @Override
     public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) {
-        if (dragging) return true;
+        if (dragging) {
+            yaw += (float) (dx / dragScale) * 1.6f;
+            pitch = Math.max(5f, Math.min(88f, pitch + (float) (dy / dragScale) * 1.0f));
+            return true;
+        }
         return super.mouseDragged(e, dx, dy);
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+    public boolean mouseScrolled(double rawX, double rawY, double sx, double sy) {
+        int mx = curMx, my = curMy;
         if (sel != null) {
             if (mx >= pvX && my >= pvY && mx < pvX + pvW && my < pvY + pvH) {
                 zoom = Math.max(0.4f, Math.min(4f, zoom * (sy > 0 ? 1.12f : 0.89f)));
