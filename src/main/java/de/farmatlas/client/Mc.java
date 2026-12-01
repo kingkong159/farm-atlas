@@ -32,10 +32,10 @@ public final class Mc {
     public static boolean singleplayer() { return mc().hasSingleplayerServer() && mc().getSingleplayerServer() != null; }
 
     public static void say(String msg) {
-        if (mc().player != null) mc().player.displayClientMessage(Component.literal(msg), false);
+        if (mc().player != null) mc().player.sendSystemMessage(Component.literal(msg));
     }
     public static void actionbar(String msg) {
-        if (mc().player != null) mc().player.displayClientMessage(Component.literal(msg), true);
+        if (mc().player != null) mc().player.sendOverlayMessage(Component.literal(msg));
     }
     public static void command(String cmd) {
         if (mc().player != null) mc().player.connection.sendCommand(cmd);
@@ -111,11 +111,17 @@ public final class Mc {
     public static void copy(String text) { mc().keyboardHandler.setClipboard(text); }
 
     public static void openUrl(String url) {
+        // Über Reflexion, weil sich der Methodenname je nach Version ändert
         try {
-            net.minecraft.util.Util.getPlatform().openUri(url);
-        } catch (Throwable t) {
-            copy(url);
-        }
+            Object os = net.minecraft.util.Util.getPlatform();
+            for (java.lang.reflect.Method m : os.getClass().getMethods()) {
+                if (!m.getName().toLowerCase().startsWith("open") || m.getParameterCount() != 1) continue;
+                Class<?> pt = m.getParameterTypes()[0];
+                if (pt == String.class) { m.invoke(os, url); return; }
+                if (pt == java.net.URI.class) { m.invoke(os, java.net.URI.create(url)); return; }
+            }
+        } catch (Throwable ignored) { }
+        copy(url);
     }
 
     public static Identifier id(String path) { return Identifier.fromNamespaceAndPath("farmatlas", path); }

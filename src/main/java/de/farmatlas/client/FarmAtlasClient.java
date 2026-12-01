@@ -15,7 +15,6 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 
@@ -29,12 +28,12 @@ public final class FarmAtlasClient implements ClientModInitializer {
         FarmRegistry.reload(SCHEMATIC_DIR);
 
         KeyMapping.Category cat = KeyMapping.Category.register(Mc.id("main"));
-        OPEN = key("open", GLFW.GLFW_KEY_J, cat);
-        MATERIALS = key("materials", GLFW.GLFW_KEY_K, cat);
-        CONFIRM = key("confirm", GLFW.GLFW_KEY_B, cat);
-        ROTATE = key("rotate", GLFW.GLFW_KEY_N, cat);
-        CANCEL = key("cancel", GLFW.GLFW_KEY_G, cat);
-        UNDO = key("undo", GLFW.GLFW_KEY_Z, cat);
+        OPEN = key("open", Keys.J, cat);
+        MATERIALS = key("materials", Keys.K, cat);
+        CONFIRM = key("confirm", Keys.B, cat);
+        ROTATE = key("rotate", Keys.N, cat);
+        CANCEL = key("cancel", Keys.G, cat);
+        UNDO = key("undo", Keys.Z, cat);
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN.consumeClick()) Mc.setScreen(new AtlasScreen(null, false));
@@ -57,7 +56,7 @@ public final class FarmAtlasClient implements ClientModInitializer {
             else if (screen instanceof InventoryScreen) { x = (w - 176) / 2 + 176 + 4; y = (h - 166) / 2 + 4; }
             else return;
             if (x + 56 > w) x = w - 58;
-            Screens.getButtons(screen).add(Button.builder(Component.literal("❄ Farms"), b -> Mc.setScreen(new AtlasScreen(null, false)))
+            Screens.getWidgets(screen).add(Button.builder(Component.literal("❄ Farms"), b -> Mc.setScreen(new AtlasScreen(null, false)))
                     .bounds(x, y, 56, 18).build());
         });
     }

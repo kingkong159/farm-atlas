@@ -21,7 +21,7 @@ public final class Hud {
     }
 
     public static void render(GuiGraphicsExtractor g) {
-        if (!Mc.inWorld() || Mc.mc().options.hideGui) return;
+        if (!Mc.inWorld()) return;
         int sw = g.guiWidth();
         float t = System.currentTimeMillis() / 50f;
         if (BuildController.mode == BuildController.Mode.PREVIEW && BuildController.farm != null) {

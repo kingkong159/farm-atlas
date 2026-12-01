@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
 
@@ -657,14 +656,14 @@ public final class AtlasScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent e) {
         int k = e.key();
-        if (k == GLFW.GLFW_KEY_ESCAPE && sel != null) { switchView(null); return true; }
+        if (k == Keys.ESCAPE && sel != null) { switchView(null); return true; }
         if (sel == null) {
-            if (k == GLFW.GLFW_KEY_RIGHT) { page++; pageMs = now(); return true; }
-            if (k == GLFW.GLFW_KEY_LEFT) { page = Math.max(0, page - 1); pageMs = now(); return true; }
+            if (k == Keys.RIGHT) { page++; pageMs = now(); return true; }
+            if (k == Keys.LEFT) { page = Math.max(0, page - 1); pageMs = now(); return true; }
         } else {
-            if (k == GLFW.GLFW_KEY_TAB) { materialTab = !materialTab; return true; }
-            if (k == GLFW.GLFW_KEY_LEFT) { yaw -= 15; autoSpin = false; return true; }
-            if (k == GLFW.GLFW_KEY_RIGHT) { yaw += 15; autoSpin = false; return true; }
+            if (k == Keys.TAB) { materialTab = !materialTab; return true; }
+            if (k == Keys.LEFT) { yaw -= 15; autoSpin = false; return true; }
+            if (k == Keys.RIGHT) { yaw += 15; autoSpin = false; return true; }
         }
         if (FarmAtlasClient.OPEN != null && FarmAtlasClient.OPEN.matches(e)) { onClose(); return true; }
         return super.keyPressed(e);
