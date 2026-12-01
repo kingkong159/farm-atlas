@@ -1,0 +1,55 @@
+name: Mod bauen
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Java 25 einrichten
+        uses: actions/setup-java@v4
+        with:
+          distribution: microsoft
+          java-version: '25'
+
+      - name: Gradle einrichten
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.7.1'
+
+      - name: Mod bauen
+        id: build
+        run: gradle build --stacktrace 2>&1 | tee build-log.txt
+        continue-on-error: true
+
+      - name: API-Infos sammeln
+        if: always()
+        run: gradle apiInfo || true
+
+      - name: Mod-Datei hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: farm-atlas-mod
+          path: build/libs/*.jar
+          if-no-files-found: ignore
+
+      - name: Logs hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: |
+            build-log.txt
+            build/api-info.txt
+          if-no-files-found: ignore
+
+      - name: Fehlschlag melden
+        if: hashFiles('build/libs/*.jar') == ''
+        run: exit 1
