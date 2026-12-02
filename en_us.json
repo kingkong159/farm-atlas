@@ -1,0 +1,9 @@
+{
+  "key.category.farmatlas.main": "❄ Farm Atlas",
+  "key.farmatlas.open": "Open Farm Atlas",
+  "key.farmatlas.materials": "Show material list",
+  "key.farmatlas.confirm": "Build farm / set position",
+  "key.farmatlas.rotate": "Rotate farm / next layer",
+  "key.farmatlas.cancel": "Cancel building",
+  "key.farmatlas.undo": "Undo last build"
+}
